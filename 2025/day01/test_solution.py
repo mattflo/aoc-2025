@@ -1,47 +1,42 @@
+from typing import Generator
 import pytest
 import re
 
-
-class Dial:
-    dial = range(0, 100)
-    signs = {"R": 1, "L": -1}
-
-    def __init__(self, start: int = 50):
-        self.current = start
-        self.stops = []
-        self.num_zeros = 0
-
-    def turn(self, turn: str) -> int:
-        match = re.match(r"([RL])(\d+)", turn)
-        direction = match.group(1)
-        steps = int(match.group(2))
-        sign = self.signs[direction]
-        offset = sign * steps
-        self.current = self.dial[(self.current + offset) % len(self.dial)]
-        self.stops.append(self.current)
-        if self.current == 0:
-            self.num_zeros += 1
-        return self.current
+signs = {"R": 1, "L": -1}
+dial_size = 100
 
 
-@pytest.fixture
-def dial() -> Dial:
-    return Dial()
+def get_ticks(current: list[int], turn: str) -> Generator[int, None, None]:
+    match = re.match(r"([RL])(\d+)", turn)
+    direction = match.group(1)
+    steps = int(match.group(2))
+    sign = signs[direction]
+    last = current[-1] if current else 50
+    for i in range(abs(steps)):
+        yield (last + (i + 1) * sign) % dial_size
 
 
-def test_turn(dial: Dial):
-    assert dial.turn("R0") == 50
-    assert dial.turn("L0") == 50
-    assert dial.turn("R1") == 51
-    assert dial.turn("L1") == 50
+def test_get_ticks():
+    ticks = [50]
+    ticks.extend(get_ticks(ticks, "R1"))
+    assert ticks == [50, 51]
+
+    *_, last = get_ticks([50], "R50")
+    assert last == 0
+
+    *_, last = get_ticks([50], "L50")
+    assert last == 0
+
+    *_, last = get_ticks([0], "L1")
+    assert last == 99
+
+    ticks = [50]
+    ticks.extend(get_ticks(ticks, "R150"))
+    assert ticks[-1] == 0
+    assert ticks.count(0) == 2
 
 
-def test_boundaries():
-    dial = Dial(start=0)
-    assert dial.turn("L1") == 99
-
-
-def test_examples(dial: Dial):
+def test_examples():
     turns = [
         ("L68", 82),
         ("L30", 52),
@@ -55,16 +50,24 @@ def test_examples(dial: Dial):
         ("L82", 32),
     ]
 
+    ticks = [50]
+
     for turn, expected in turns:
-        assert dial.turn(turn) == expected
+        ticks.extend(get_ticks(ticks, turn))
+        assert ticks[-1] == expected
 
-    assert dial.stops == [82, 52, 0, 95, 55, 0, 99, 0, 14, 32]
-    assert dial.num_zeros == 3
+    assert ticks.count(0) == 6
 
 
-def test_aoc(dial: Dial):
+def test_aoc_day01():
+    ticks = [50]
+    stops_at_zero = 0
     with open("input.txt") as f:
         for line in f:
-            dial.turn(line.strip())
-    print(len(dial.stops))
-    print(dial.num_zeros)  # 1076
+            ticks.extend(get_ticks(ticks, line.strip()))
+            if ticks[-1] == 0:
+                stops_at_zero += 1
+    # part 1
+    assert stops_at_zero == 1076
+    # part 2
+    assert ticks.count(0) == 6379
