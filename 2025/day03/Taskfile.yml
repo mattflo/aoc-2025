@@ -1,0 +1,3 @@
+version: '3'
+tasks:
+  watch: uv run ptw --now . -rP --auto-focus
