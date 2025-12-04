@@ -69,17 +69,21 @@ def expand(rng: str, validate_fn: Callable[[int], bool]) -> tuple[list[int], lis
 
 
 def test_aoc_day_02_part_1(input_ranges: list[str]):
-    invalids = set(
-        item for rng in input_ranges for item in expand(rng, is_valid_part1)[1]
-    )
+    invalids: list[int] = [
+        item 
+        for rng in input_ranges 
+        for item in expand(rng, is_valid_part1)[1]
+    ]  # fmt: skip
 
     assert_that(sum(invalids)).is_equal_to(44487518055)
 
 
 def test_aoc_day_02_part_2(input_ranges: list[str]):
-    invalids = set(
-        item for rng in input_ranges for item in expand(rng, is_valid_part2)[1]
-    )
+    invalids: list[int] = [
+        item 
+        for rng in input_ranges 
+        for item in expand(rng, is_valid_part2)[1]
+    ]  # fmt: skip
 
     assert_that(sum(invalids)).is_equal_to(53481866137)
 
