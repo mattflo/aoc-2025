@@ -1,26 +1,7 @@
 from itertools import product
+from aocd import puzzle
 from typing import Generator
 import pytest
-
-
-@pytest.fixture
-def aoc_day04_input():
-    with open("input.txt", "r") as file:
-        return file.read()
-
-
-@pytest.fixture
-def example_input():
-    return """..@@.@@@@.
-@@@.@.@.@@
-@@@@@.@.@@
-@.@@@@..@.
-@@.@@@@.@@
-.@@@@@@@.@
-.@.@.@.@@@
-@.@@@.@@@@
-.@@@@@@@@.
-@.@.@@@.@."""
 
 
 def read_grid(input: str) -> dict[tuple[int, int], str]:
@@ -68,20 +49,21 @@ def accessible_rolls(grid: dict[tuple[int, int], str]) -> int:
     return accessible_rolls, new_grid
 
 
-def test_example_input(example_input):
-    grid = read_grid(example_input)
+def test_example_input():
+    grid = read_grid(puzzle.examples[0].input_data)
     accessible_count, _ = accessible_rolls(grid)
     assert accessible_count == 13
 
 
-def test_aoc_day04_part1(aoc_day04_input):
-    grid = read_grid(aoc_day04_input)
+def test_aoc_day04_part_a():
+    grid = read_grid(puzzle.input_data)
     accessible_count, _ = accessible_rolls(grid)
+    puzzle.answer_a = accessible_count
     assert accessible_count == 1533
 
 
-def test_aoc_day04_part2(aoc_day04_input):
-    grid = read_grid(aoc_day04_input)
+def test_aoc_day04_part_b():
+    grid = read_grid(puzzle.input_data)
     total_accessible_count = 0
     while True:
         accessible_count, new_grid = accessible_rolls(grid)
@@ -89,4 +71,5 @@ def test_aoc_day04_part2(aoc_day04_input):
             break
         total_accessible_count += accessible_count
         grid = new_grid
+    puzzle.answer_b = total_accessible_count
     assert total_accessible_count == 9206
