@@ -1,24 +1,19 @@
 import pytest
+from aocd import puzzle
 
 
 @pytest.fixture
 def input_lines() -> list[str]:
-    with open("input.txt") as f:
-        return [line.strip() for line in f]
+    return puzzle.input_data.split("\n")
 
 
 @pytest.fixture
 def examples():
-    return [
-        "987654321111111",
-        "811111111111119",
-        "234234234234278",
-        "818181911112111",
-    ]
+    return puzzle.examples[0].input_data.split("\n")
 
 
 @pytest.fixture
-def examples_part1(examples: list[str]):
+def examples_part_a(examples: list[str]):
     return zip(
         examples,
         [
@@ -31,7 +26,7 @@ def examples_part1(examples: list[str]):
 
 
 @pytest.fixture
-def examples_part2(examples: list[str]):
+def examples_part_b(examples: list[str]):
     return zip(
         examples,
         [
@@ -57,21 +52,23 @@ def solution(example: str, n: int = 2) -> int:
     return int("".join([str(digit) for digit in max_digits]))
 
 
-def test_solution_part1(examples_part1: list[tuple[str, int]]):
-    for example, expected in examples_part1:
+def test_solution_part_a(examples_part_a: list[tuple[str, int]]):
+    for example, expected in examples_part_a:
         assert solution(example) == expected
 
 
-def test_solution_part2(examples_part2: list[tuple[str, int]]):
-    for example, expected in examples_part2:
+def test_solution_part_b(examples_part_b: list[tuple[str, int]]):
+    for example, expected in examples_part_b:
         assert solution(example, 12) == expected
 
 
-def test_aoc_day03_part1(input_lines: list[str]):
+def test_aoc_day03_part_a(input_lines: list[str]):
     maxes = [solution(line) for line in input_lines]
+    puzzle.answer_a = sum(maxes)
     assert sum(maxes) == 17087
 
 
-def test_aoc_day03_part2(input_lines: list[str]):
+def test_aoc_day03_part_b(input_lines: list[str]):
     maxes = [solution(line, 12) for line in input_lines]
+    puzzle.answer_b = sum(maxes)
     assert sum(maxes) == 169019504359949

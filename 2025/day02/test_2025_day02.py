@@ -1,33 +1,11 @@
 import pytest
+from aocd import puzzle
 import re
 from typing import Callable
 from assertpy import assert_that
 
 
-@pytest.fixture
-def input_ranges() -> list[str]:
-    with open("input.txt", "r") as f:
-        return f.read().split(",")
-
-
-@pytest.fixture
-def example_ranges() -> list[str]:
-    return [
-        "11-22",
-        "95-115",
-        "998-1012",
-        "1188511880-1188511890",
-        "222220-222224",
-        "1698522-1698528",
-        "446443-446449",
-        "38593856-38593862",
-        "565653-565659",
-        "824824821-824824827",
-        "2121212118-2121212124",
-    ]
-
-
-def is_valid_part1(id: int) -> bool:
+def is_valid_part_a(id: int) -> bool:
     length = len(str(id))
     if length % 2 == 1:
         return True
@@ -48,7 +26,7 @@ def prime_factors_for_length_of_id(id: int) -> list[int]:
     return [i for i in range(2, length) if length % i == 0]
 
 
-def is_valid_part2(id: int) -> bool:
+def is_valid_part_b(id: int) -> bool:
     length = len(str(id))
     if length == 1:
         return True
@@ -68,24 +46,27 @@ def expand(rng: str, validate_fn: Callable[[int], bool]) -> tuple[list[int], lis
     return expanded_ids, invalid_ids
 
 
-def test_aoc_day_02_part_1(input_ranges: list[str]):
+@pytest.mark.focus
+def test_aoc_day_02_part_a():
     invalids: list[int] = [
         item 
-        for rng in input_ranges 
-        for item in expand(rng, is_valid_part1)[1]
+        for rng in puzzle.input_data.split(",")
+        for item in expand(rng, is_valid_part_a)[1]
     ]  # fmt: skip
 
-    assert_that(sum(invalids)).is_equal_to(44487518055)
+    puzzle.answer_a = sum(invalids)
+    assert sum(invalids) == 44487518055
 
 
-def test_aoc_day_02_part_2(input_ranges: list[str]):
+def test_aoc_day_02_part_b():
     invalids: list[int] = [
         item 
-        for rng in input_ranges 
-        for item in expand(rng, is_valid_part2)[1]
+        for rng in puzzle.input_data.split(",")
+        for item in expand(rng, is_valid_part_b)[1]
     ]  # fmt: skip
 
-    assert_that(sum(invalids)).is_equal_to(53481866137)
+    puzzle.answer_b = sum(invalids)
+    assert sum(invalids) == 53481866137
 
 
 def test_first_n_repeats_entirely():
@@ -101,39 +82,39 @@ def test_prime_factors():
     assert_that(prime_factors_for_length_of_id(1234)).is_equal_to([2])
 
 
-def test_is_valid_part2():
-    assert_that(is_valid_part2(2121212121)).is_false()
+def test_is_valid_part_b():
+    assert_that(is_valid_part_b(2121212121)).is_false()
 
 
-def test_examples_part_1(example_ranges: list[str]):
+def test_examples_part_a():
     invalid = set()
-    for range in example_ranges:
-        _, invalid_ids = expand(range, is_valid_part1)
+    for range in puzzle.examples[0].input_data.split(","):
+        _, invalid_ids = expand(range, is_valid_part_a)
         invalid.update(invalid_ids)
 
     assert_that(sum(invalid)).is_equal_to(1227775554)
 
 
-def test_examples_part_2(example_ranges: list[str]):
+def test_examples_part_b():
     invalid = set()
-    for range in example_ranges:
-        _, invalid_ids = expand(range, is_valid_part2)
+    for range in puzzle.examples[0].input_data.split(","):
+        _, invalid_ids = expand(range, is_valid_part_b)
         invalid.update(invalid_ids)
 
     assert_that(sum(invalid)).is_equal_to(4174379265)
 
 
 def test_is_valid():
-    assert_that(is_valid_part2(1)).is_true()
-    assert_that(is_valid_part2(111)).is_false()
-    assert_that(is_valid_part2(1111)).is_false()
-    assert_that(is_valid_part2(1112)).is_true()
-    assert_that(is_valid_part2(1212)).is_false()
-    assert_that(is_valid_part2(121200)).is_true()
+    assert_that(is_valid_part_b(1)).is_true()
+    assert_that(is_valid_part_b(111)).is_false()
+    assert_that(is_valid_part_b(1111)).is_false()
+    assert_that(is_valid_part_b(1112)).is_true()
+    assert_that(is_valid_part_b(1212)).is_false()
+    assert_that(is_valid_part_b(121200)).is_true()
 
 
-def test_show_all_in_range_part_1():
-    ids, _ = expand("95-115", is_valid_part1)
+def test_show_all_in_range_part_a():
+    ids, _ = expand("95-115", is_valid_part_a)
     assert_that(ids).is_equal_to(
         [
             95,
@@ -159,3 +140,9 @@ def test_show_all_in_range_part_1():
             115,
         ]
     )
+
+
+# @pytest.mark.focus
+# def test_aocd(example_ranges: list[str]):
+#     print(example_ranges)
+#     print(puzzle.examples[0].input_data.split(","))

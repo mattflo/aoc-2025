@@ -1,9 +1,26 @@
 from typing import Generator
+from aocd import puzzle
 import pytest
 import re
 
 signs = {"R": 1, "L": -1}
 dial_size = 100
+
+
+@pytest.fixture
+def expected_intermediate_stops():
+    return [
+        82,
+        52,
+        0,
+        95,
+        55,
+        0,
+        99,
+        0,
+        14,
+        32,
+    ]
 
 
 def get_ticks(current: list[int], turn: str) -> Generator[int, None, None]:
@@ -14,6 +31,19 @@ def get_ticks(current: list[int], turn: str) -> Generator[int, None, None]:
     last = current[-1] if current else 50
     for i in range(abs(steps)):
         yield (last + (i + 1) * sign) % dial_size
+
+
+def test_examples(expected_intermediate_stops: list[int]):
+    inputs = puzzle.examples[0].input_data.split("\n")
+    turns = zip(inputs, expected_intermediate_stops)
+
+    ticks = [50]
+
+    for turn, expected in turns:
+        ticks.extend(get_ticks(ticks, turn))
+        assert ticks[-1] == expected
+
+    assert ticks.count(0) == 6
 
 
 def test_get_ticks():
@@ -36,38 +66,16 @@ def test_get_ticks():
     assert ticks.count(0) == 2
 
 
-def test_examples():
-    turns = [
-        ("L68", 82),
-        ("L30", 52),
-        ("R48", 0),
-        ("L5", 95),
-        ("R60", 55),
-        ("L55", 0),
-        ("L1", 99),
-        ("L99", 0),
-        ("R14", 14),
-        ("L82", 32),
-    ]
-
-    ticks = [50]
-
-    for turn, expected in turns:
-        ticks.extend(get_ticks(ticks, turn))
-        assert ticks[-1] == expected
-
-    assert ticks.count(0) == 6
-
-
 def test_aoc_day01():
     ticks = [50]
     stops_at_zero = 0
-    with open("input.txt") as f:
-        for line in f:
-            ticks.extend(get_ticks(ticks, line.strip()))
-            if ticks[-1] == 0:
-                stops_at_zero += 1
-    # part 1
+    for line in puzzle.input_data.split("\n"):
+        ticks.extend(get_ticks(ticks, line.strip()))
+        if ticks[-1] == 0:
+            stops_at_zero += 1
+
+    puzzle.answer_a = stops_at_zero
     assert stops_at_zero == 1076
-    # part 2
+
+    puzzle.answer_b = ticks.count(0)
     assert ticks.count(0) == 6379

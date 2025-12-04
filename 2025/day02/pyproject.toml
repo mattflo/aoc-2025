@@ -5,6 +5,7 @@ description = "Add your description here"
 readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
+    "advent-of-code-data>=2.1.0",
     "assertpy>=1.1",
     "pytest>=9.0.1",
     "pytest-autofocus>=0.1.2",
