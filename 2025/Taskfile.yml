@@ -1,6 +1,9 @@
 version: '3'
 tasks:
-  new-day:
-    desc: "Create new day folder from template (usage: task new-day Day=03)"
+  new:
+    desc: "Create new day (usage: task new -- 5)"
+    vars:
+      DAY:
+        sh: printf '%02d' {{.CLI_ARGS}}
     cmds:
-      - cp -r template day{{.Day}}
+      - copier copy --defaults -d "day={{.DAY}}" ./template ./day{{.DAY}}

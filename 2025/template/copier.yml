@@ -1,0 +1,5 @@
+day:
+  type: str
+  help: Day number (zero-padded, e.g., 05)
+
+
