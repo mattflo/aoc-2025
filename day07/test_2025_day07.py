@@ -1,82 +1,76 @@
-from pprint import pprint
 import pytest
 from aocd import puzzle
+from functools import cache
+from collections import defaultdict
 
 
-def into_grid(data) -> dict[tuple[int, int], str]:
-    grid: dict[tuple[int, int], str] = {}
-    for y, line in enumerate(data.splitlines()):
-        for x, char in enumerate(line):
-            grid[x, y] = char if char != "S" else "|"
-    return grid
+type Coord = tuple[int, int]
+type Grid = dict[Coord, str]
 
 
-def find(grid, char) -> list[tuple[int, int]]:
-    matches = []
-    for pos, value in grid.items():
-        if value == char:
-            matches.append(pos)
-    return matches
+def into_grid(data) -> Grid:
+    return {
+        (x, y): char if char != "S" else "|"
+        for y, line in enumerate(data.splitlines())
+        for x, char in enumerate(line)
+    }
 
 
-def down_one(pos) -> tuple[int, int]:
+def find(grid, char) -> list[Coord]:
+    return [pos for pos, value in grid.items() if value == char]
+
+
+def down_one(pos) -> Coord:
     x, y = pos
     return x, y + 1
 
 
-def up_one(pos) -> tuple[int, int]:
+def up_one(pos) -> Coord:
     x, y = pos
     return x, y - 1
 
 
-def render(grid) -> dict[tuple[int, int], str]:
+def render(grid: Grid) -> None:
     max_x = max(x for x, _ in grid.keys())
     max_y = max(y for _, y in grid.keys())
     for y in range(max_y):
-        print(f"{y:2d} ", end="")  # 0-based index at the beginning
+        print(f"{y:2d} ", end="")
         for x in range(max_x):
             print(grid[x, y], end="")
         print()
 
 
-def split_direction(pos) -> list[tuple[int, int]]:
+def split_direction(pos) -> list[Coord]:
     "return one row down to the left and one row down to the right"
     x, y = pos
     return [(x - 1, y + 1), (x + 1, y + 1)]
 
 
-def animate(
-    grid: str,
-    should_render: bool = False,
-) -> dict[tuple[int, int], str]:
-    grid = into_grid(grid)
-    max_rows = max(y for _, y in grid.keys())
-    dag = {}
-
-    root_node = find(grid, "|")[0]
-    done = False
-    while not done:
-        pos_of_interest = find(grid, "|")
-        for pos in pos_of_interest:
+def iterate(grid: Grid, dag: dict[Coord, set[Coord]], max_rows: int):
+    while True:
+        for pos in find(grid, "|"):
             next_down_pos = down_one(pos)
             if next_down_pos[1] >= max_rows:
-                done = True
-                break
-            next_down_char = grid.get(next_down_pos)
-            if next_down_char is None:
-                done = True
-                break
-            if next_down_char in [".", "|"]:
-                grid[next_down_pos] = "|"
-                dag[pos] = dag.get(pos, set()) | {next_down_pos}
-            if next_down_char == "^":
-                split_pos = split_direction(pos)
-                for split_pos in split_pos:
-                    dag[pos] = dag.get(pos, set()) | {split_pos}
-                    grid[split_pos] = "|"
+                return
+            match grid.get(next_down_pos):
+                case "." | "|":
+                    grid[next_down_pos] = "|"
+                    dag[pos].add(next_down_pos)
+                case "^":
+                    for split_pos in split_direction(pos):
+                        dag[pos].add(split_pos)
+                        grid[split_pos] = "|"
 
-    if should_render:
-        render(grid)
+
+def animate(
+    grid: str,
+) -> tuple[int, Grid, dict[Coord, set[Coord]], Coord]:
+    grid = into_grid(grid)
+    max_rows = max(y for _, y in grid.keys())
+    dag = defaultdict(set)
+    root_node = find(grid, "|")[0]
+
+    iterate(grid, dag, max_rows)
 
     total_splits = 0
     splitters = find(grid, "^")
@@ -90,7 +84,7 @@ def animate(
 
 
 def test_example():
-    total_splits, _, _, _ = animate(puzzle.examples[0].input_data, should_render=True)
+    total_splits, _, _, _ = animate(puzzle.examples[0].input_data)
     assert total_splits == 21
 
 
@@ -101,28 +95,16 @@ def test_aoc_day07_part_a():
 
 
 def count_paths_from_root(dag, root):
-    memo = {}
-
+    @cache
     def count(node):
-        if node in memo:
-            return memo[node]
+        children = dag.get(node, ())
+        return sum(count(child) for child in children) if children else 1
 
-        children = dag.get(node, [])
-
-        if not children:
-            memo[node] = 1
-            return 1
-
-        total = sum(count(child) for child in children)
-        memo[node] = total
-        return total
-
-    total = count(root)
-    return total
+    return count(root)
 
 
 def test_example_part_b():
-    total_splits, grid, dag, root_node = animate(puzzle.examples[0].input_data)
+    _, _, dag, root_node = animate(puzzle.examples[0].input_data)
     total_paths = count_paths_from_root(dag, root_node)
     assert total_paths == 40
 
