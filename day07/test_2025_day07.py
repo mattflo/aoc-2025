@@ -8,7 +8,7 @@ type Coord = tuple[int, int]
 type Grid = dict[Coord, str]
 
 
-def into_grid(data) -> Grid:
+def into_grid(data: str) -> Grid:
     return {
         (x, y): char if char != "S" else "|"
         for y, line in enumerate(data.splitlines())
@@ -16,16 +16,16 @@ def into_grid(data) -> Grid:
     }
 
 
-def find(grid, char) -> list[Coord]:
+def find(grid: Grid, char: str) -> list[Coord]:
     return [pos for pos, value in grid.items() if value == char]
 
 
-def down_one(pos) -> Coord:
+def down_one(pos: Coord) -> Coord:
     x, y = pos
     return x, y + 1
 
 
-def up_one(pos) -> Coord:
+def up_one(pos: Coord) -> Coord:
     x, y = pos
     return x, y - 1
 
@@ -40,13 +40,13 @@ def render(grid: Grid) -> None:
         print()
 
 
-def split_direction(pos) -> list[Coord]:
+def split_direction(pos: Coord) -> list[Coord]:
     "return one row down to the left and one row down to the right"
     x, y = pos
     return [(x - 1, y + 1), (x + 1, y + 1)]
 
 
-def iterate(grid: Grid, dag: dict[Coord, set[Coord]], max_rows: int):
+def iterate(grid: Grid, dag: dict[Coord, set[Coord]], max_rows: int) -> None:
     while True:
         for pos in find(grid, "|"):
             next_down_pos = down_one(pos)
@@ -94,7 +94,7 @@ def test_aoc_day07_part_a():
     assert total_splits == 1638
 
 
-def count_paths_from_root(dag, root):
+def count_paths_from_root(dag: dict[Coord, set[Coord]], root: Coord) -> int:
     @cache
     def count(node):
         children = dag.get(node, ())
