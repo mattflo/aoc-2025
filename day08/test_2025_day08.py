@@ -14,32 +14,21 @@ def into_nodes(input_data: str) -> list[Node]:
 
 
 def into_pairwise_distances(nodes: list[Node]) -> list[tuple[float, Node, Node]]:
-    pairwise = list(combinations(nodes, 2))
-    distances = []
-    for a, b in pairwise:
-        euclidean_distance = math.sqrt(
-            (a[0] - b[0]) ** 2 + (a[1] - b[1]) ** 2 + (a[2] - b[2]) ** 2
-        )
-        distances.append((euclidean_distance, a, b))
-    distances.sort()
-    return distances
+    return sorted((math.dist(a, b), a, b) for a, b in combinations(nodes, 2))
 
 
 def initialize_dicts(nodes: list[Node]) -> tuple[dict[Node, int], dict[int, set[Node]]]:
-    node_to_circuit: dict[Node, set[Node]] = {}
+    node_to_circuit = {node: i for i, node in enumerate(nodes)}
 
-    for i, node in enumerate(nodes):
-        node_to_circuit[node] = i
-
-    circuit_to_nodes: dict[int, set[Node]] = {}
-
-    for node, circuit in node_to_circuit.items():
-        circuit_to_nodes[circuit] = set([node])
+    circuit_to_nodes = {i: {node} for i, node in enumerate(nodes)}
 
     return node_to_circuit, circuit_to_nodes
 
 
-def merge_circuits(input_data: str, num_to_merge: int = None) -> tuple[int, Node, Node]:
+def merge_circuits(
+    input_data: str,
+    num_to_merge: int | None = None,
+) -> tuple[int, tuple[Node, Node]]:
     nodes = into_nodes(input_data)
     sorted_distances = into_pairwise_distances(nodes)
     node_to_circuit, circuit_to_nodes = initialize_dicts(nodes)
@@ -61,13 +50,8 @@ def merge_circuits(input_data: str, num_to_merge: int = None) -> tuple[int, Node
 
         circuit_to_nodes[a_circuit] = nodes_in_a_circuit | nodes_in_b_circuit
 
-    sorted_circuit_to_nodes = sorted(
-        circuit_to_nodes.items(), key=lambda x: len(x[1]), reverse=True
-    )
-
-    product_of_three_largest_circuits = math.prod(
-        len(x[1]) for x in sorted_circuit_to_nodes[:3]
-    )
+    sorted_sizes = sorted(map(len, circuit_to_nodes.values()), reverse=True)
+    product_of_three_largest_circuits = math.prod(sorted_sizes[:3])
 
     return product_of_three_largest_circuits, last_pair
 
