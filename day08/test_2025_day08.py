@@ -17,43 +17,35 @@ def into_pairwise_distances(nodes: list[Node]) -> list[tuple[float, Node, Node]]
     return sorted((math.dist(a, b), a, b) for a, b in combinations(nodes, 2))
 
 
-def initialize_dicts(nodes: list[Node]) -> tuple[dict[Node, int], dict[int, set[Node]]]:
-    node_to_circuit = {node: i for i, node in enumerate(nodes)}
-
-    circuit_to_nodes = {i: {node} for i, node in enumerate(nodes)}
-
-    return node_to_circuit, circuit_to_nodes
-
-
 def merge_circuits(
     input_data: str,
     num_to_merge: int | None = None,
 ) -> tuple[int, tuple[Node, Node]]:
     nodes = into_nodes(input_data)
     sorted_distances = into_pairwise_distances(nodes)
-    node_to_circuit, circuit_to_nodes = initialize_dicts(nodes)
+
+    parent = {n: n for n in nodes}
+    size = {n: 1 for n in nodes}
+
+    def find(x: Node) -> Node:
+        if parent[x] != x:
+            parent[x] = find(parent[x])
+        return parent[x]
 
     last_pair = None
     for _, a, b in sorted_distances[:num_to_merge]:
-        if len(circuit_to_nodes) == 1:
-            break
+        ra, rb = find(a), find(b)
+        if ra != rb:
+            last_pair = (a, b)
+            if size[ra] < size[rb]:
+                ra, rb = rb, ra
+            parent[rb] = ra
+            size[ra] += size[rb]
+            if size[ra] == len(nodes):
+                break
 
-        last_pair = (a, b)
-        a_circuit = node_to_circuit[a]
-        b_circuit = node_to_circuit[b]
-
-        nodes_in_a_circuit = circuit_to_nodes.get(a_circuit)
-        nodes_in_b_circuit = circuit_to_nodes.pop(b_circuit)
-
-        for node in nodes_in_b_circuit:
-            node_to_circuit[node] = a_circuit
-
-        circuit_to_nodes[a_circuit] = nodes_in_a_circuit | nodes_in_b_circuit
-
-    sorted_sizes = sorted(map(len, circuit_to_nodes.values()), reverse=True)
-    product_of_three_largest_circuits = math.prod(sorted_sizes[:3])
-
-    return product_of_three_largest_circuits, last_pair
+    root_sizes = sorted((size[n] for n in nodes if parent[n] == n), reverse=True)
+    return math.prod(root_sizes[:3]), last_pair
 
 
 def test_example_part_a():
